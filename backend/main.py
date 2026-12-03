@@ -12,11 +12,18 @@ from infrastructure.db import (
     EstudianteModel, IdentidadEstudianteModel, UsuarioModel, LogSeguridadModel,
     FeedbackExplicacionModel, PrediccionModel, IntervencionModel,
 )
-from infrastructure.adapters.output.estudiante_repository_postgres import EstudianteRepositoryPostgres
+from infrastructure.adapters.output.estudiante_repository_postgres import (
+    EstudianteRepositoryError,
+    EstudianteRepositoryPostgres,
+)
 from infrastructure.adapters.output.usuario_repository_postgres import UsuarioRepositoryPostgres
 from infrastructure.adapters.output.predictor_riesgo_reglas import PredictorRiesgoReglas
 from infrastructure.adapters.output.predictor_riesgo_xgboost import PredictorRiesgoXGBoost
-from application.useCases.cargar_datos_estudiantes import CargarDatosEstudiantesUseCase
+from application.useCases.cargar_datos_estudiantes import (
+    ArchivoDemasiadoGrandeError,
+    ArchivoInvalidoError,
+    CargarDatosEstudiantesUseCase,
+)
 from application.useCases.registrar_usuario import RegistrarUsuarioUseCase
 from application.useCases.login_usuario import LoginUsuarioUseCase
 from application.useCases.calcular_riesgo import CalcularRiesgoUseCase
@@ -77,7 +84,17 @@ class IntervencionRequest(BaseModel):
 def cargar_estudiantes(archivo: UploadFile = File(...), db: Session = Depends(get_db)):
     repositorio = EstudianteRepositoryPostgres(db)
     caso_de_uso = CargarDatosEstudiantesUseCase(repositorio)
-    return caso_de_uso.ejecutar(archivo)
+    try:
+        return caso_de_uso.ejecutar(archivo)
+    except ArchivoDemasiadoGrandeError as error:
+        raise HTTPException(status_code=413, detail=str(error)) from error
+    except ArchivoInvalidoError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except EstudianteRepositoryError as error:
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo guardar el archivo. Inténtalo nuevamente.",
+        ) from error
 
 
 @app.get("/estudiantes")

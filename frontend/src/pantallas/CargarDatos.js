@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { cargarEstudiantes } from "../api";
 
 // HU-001: Cargar datos académicos y de asistencia (CSV/Excel)
-const EXTENSIONES = [".csv", ".xlsx", ".xls"];
+const EXTENSIONES = [".csv", ".xlsx"];
 
 const C = {
   navy: "#111B2D",
@@ -46,7 +46,7 @@ export default function CargarDatos() {
     if (!EXTENSIONES.some((ext) => nombre.endsWith(ext))) {
       setMsg({
         tipo: "error",
-        texto: "Formato no soportado. Usa CSV o Excel (.csv, .xlsx, .xls).",
+        texto: "Formato no soportado. Usa CSV (.csv) o Excel XLSX (.xlsx).",
       });
       return;
     }
@@ -67,10 +67,10 @@ export default function CargarDatos() {
           texto: data.error || "No se pudo cargar el archivo.",
         });
       }
-    } catch {
+    } catch (error) {
       setMsg({
         tipo: "error",
-        texto: "No hay conexión con el servidor. Revisa que el backend esté prendido.",
+        texto: error.message || "No se pudo cargar el archivo.",
       });
     } finally {
       setCargando(false);
@@ -254,13 +254,13 @@ export default function CargarDatos() {
               fontSize: "12px",
             }}
           >
-            Formatos permitidos: CSV, XLSX y XLS
+            Formatos permitidos: CSV y XLSX
           </span>
 
           <input
             ref={inputRef}
             type="file"
-            accept=".csv,.xlsx,.xls"
+            accept=".csv,.xlsx"
             onChange={seleccionarArchivo}
             disabled={cargando}
             style={{ display: "none" }}

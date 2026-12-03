@@ -14,15 +14,25 @@ export async function cargarEstudiantes(archivo) {
   const formulario = new FormData();
   formulario.append("archivo", archivo);
 
-  const res = await fetch(`${API}/estudiantes/cargar`, {
-    method: "POST",
-    body: formulario,
-  });
-  if (!res.ok) throw new Error("No se pudo conectar con el servidor.");
+  let res;
+  try {
+    res = await fetch(`${API}/estudiantes/cargar`, {
+      method: "POST",
+      body: formulario,
+    });
+  } catch {
+    throw new Error("No se pudo conectar con el servidor.");
+  }
 
-  // El backend responde { exito: true, registros_guardados: N }
-  // o { exito: false, error: "mensaje" }
-  return await res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "No se pudo cargar el archivo."
+    );
+  }
+  return data;
 }
 
 // HU-002: pide el puntaje de riesgo de un estudiante

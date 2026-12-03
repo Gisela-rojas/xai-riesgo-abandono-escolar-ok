@@ -5,6 +5,10 @@ from domain.ports.estudiante_repository_port import EstudianteRepositoryPort
 from infrastructure.db import EstudianteModel
 
 
+class EstudianteRepositoryError(RuntimeError):
+    pass
+
+
 def convertir_float_seguro(valor) -> Optional[float]:
     if valor is None:
         return None
@@ -19,38 +23,44 @@ class EstudianteRepositoryPostgres(EstudianteRepositoryPort):
     def guardar_lote(self, estudiantes: List[Estudiante]) -> int:
         contador = 0
 
-        for e in estudiantes:
-
-            # Buscar si el estudiante ya existe
-            modelo = (
-                self.db.query(EstudianteModel)
-                .filter(
-                    EstudianteModel.id_estudiante == e.id_estudiante
+        try:
+            for e in estudiantes:
+                modelo = (
+                    self.db.query(EstudianteModel)
+                    .filter(
+                        EstudianteModel.id_estudiante == e.id_estudiante
+                    )
+                    .first()
                 )
-                .first()
-            )
 
-            # Si no existe, crear un registro nuevo
-            if modelo is None:
-                modelo = EstudianteModel(
-                    id_estudiante=e.id_estudiante
-                )
-                self.db.add(modelo)
+                if modelo is None:
+                    modelo = EstudianteModel(
+                        id_estudiante=e.id_estudiante
+                    )
+                    self.db.add(modelo)
 
-            # Actualizar sus datos, incluyendo abandono
-            modelo.genero = e.genero
-            modelo.asistencia = e.asistencia
-            modelo.promedio_academico = e.promedio_academico
-            modelo.cursos_desaprobados = e.cursos_desaprobados
-            modelo.inasistencias_consecutivas = e.inasistencias_consecutivas
-            modelo.rendimiento_academico = e.rendimiento_academico
-            modelo.grado = e.grado
-            modelo.aula = e.aula
-            modelo.abandono = e.abandono
+                modelo.genero = e.genero
+                modelo.asistencia = e.asistencia
+                modelo.promedio_academico = e.promedio_academico
+                modelo.cursos_desaprobados = e.cursos_desaprobados
+                modelo.inasistencias_consecutivas = e.inasistencias_consecutivas
+                modelo.rendimiento_academico = e.rendimiento_academico
+                modelo.grado = e.grado
+                modelo.aula = e.aula
+                modelo.abandono = e.abandono
 
-            contador += 1
+                contador += 1
 
-        self.db.commit()
+            self.db.commit()
+        except Exception as error:
+            try:
+                self.db.rollback()
+            except Exception:
+                pass
+            raise EstudianteRepositoryError(
+                "No se pudo guardar la carga de estudiantes."
+            ) from error
+
         return contador
 
     def listar_todos(self):

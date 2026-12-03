@@ -454,7 +454,7 @@ export default function Explicacion({ estudiante, irADashboard }) {
               margin: "10px 0",
             }}
           >
-            {factores.length}
+            {validos.length}
           </div>
  
           <div style={{ fontSize: "13px", color: C.muted }}>
